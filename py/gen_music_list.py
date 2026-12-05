@@ -88,8 +88,11 @@ def main(args) :
             # 检查歌词文件和封面图片文件是否存在
             if not os.path.exists(os.path.join(WORK_DIR, lyric_path)) :
                 lyric_path = ""
-            if not os.path.exists(os.path.join(WORK_DIR, pic_path)) :
-                pic_path = ""
+            if not os.path.isfile(os.path.join(WORK_DIR, pic_path)) :
+                # 兼容保留音频扩展名的封面，例如 song.mp3.jpg。
+                pic_path = f"{rel_dir}/{file}{PIC_SUFFIX}"
+                if not os.path.isfile(os.path.join(WORK_DIR, pic_path)) :
+                    pic_path = ""
 
             # 获取 MP3 文件的元数据
             try:
