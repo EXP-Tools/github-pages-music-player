@@ -5,6 +5,7 @@
     const error = document.getElementById("login-error");
     const submit = form.querySelector("button");
     const defaultLabel = submit.firstChild;
+    const usernameInput = form.elements.username;
     const passwordInput = form.elements.password;
 
     function openLibrary() {
@@ -23,12 +24,22 @@
         return;
     }
 
+    const isDemo = location.origin === "https://exp-tools.github.io" &&
+        /^\/github-pages-music-player(?:\/(?:index\.html)?)?$/.test(location.pathname);
+    if (isDemo) {
+        const hint = document.getElementById("demo-login-hint");
+        usernameInput.value = "admin";
+        passwordInput.value = "123456";
+        hint.textContent = `演示账号 ${usernameInput.value} · 密码 ${passwordInput.value}`;
+        hint.hidden = false;
+    }
+
     panel.hidden = false;
     form.addEventListener("submit", async event => {
         event.preventDefault();
         if (submit.disabled) return;
 
-        const username = form.elements.username.value;
+        const username = usernameInput.value;
         const password = passwordInput.value;
         error.hidden = true;
         submit.disabled = true;

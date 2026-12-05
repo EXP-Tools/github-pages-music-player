@@ -571,6 +571,7 @@ h1, h2, h3, p, ol { margin: 0; }
 }
 .login-content { padding: clamp(1.5rem, 4vw, 3rem); align-self: center; }
 .login-content h1 { font-size: clamp(1.65rem, 3vw, 2.3rem); margin: 1.65rem 0 1rem; }
+.login-hint { margin-bottom: 1rem; color: var(--muted); font-size: .88rem; }
 #login-form { display: grid; gap: .6rem; }
 #login-form label { color: var(--muted); font-size: .88rem; }
 #login-form input {

@@ -21,7 +21,9 @@
 
 ## 0x20 GitHub Pages 在线播放器
 
-从 `main` 分支的根目录发布 GitHub Pages。打开 Pages 提供的网站地址，使用本仓库配置的账号登录。
+[打开官方演示](https://exp-tools.github.io/github-pages-music-player/)。页面已预填演示账号 `admin` 和密码 `123456`，点击「进入电音放映室」即可。
+
+自行部署时，从 `main` 分支的根目录发布 GitHub Pages，打开 Pages 提供的网站地址，使用本仓库配置的账号登录。
 
 把音频、同名 JPG 封面和 LRC 歌词提交到 `static/`，然后推送到 `main`。[歌单更新工作流](./.github/workflows/update_music_list.yml) 会在该分支生成歌单和更新播放器配置。
 

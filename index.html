@@ -12,7 +12,7 @@
     <script src="js/player.js" defer></script>
     <script src="js/lyric.js" defer></script>
     <script src="js/studio.js" defer></script>
-    <script src="js/login.js" defer></script>
+    <script src="js/login.js?v=demo-login" defer></script>
 </head>
 <body>
     <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -48,6 +48,7 @@
             <section class="login-content">
                 <div class="brand"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span><span>电音放映室<small>MUSIC LIBRARY</small></span></div>
                 <h1>登录音乐库</h1>
+                <p id="demo-login-hint" class="login-hint" hidden></p>
                 <form id="login-form">
                     <label for="username">账号</label>
                     <input id="username" name="username" autocomplete="username" required>
