@@ -1,68 +1,73 @@
-// 登录总开关
-var showLogin = true;
-if (mkPlayer.debug) {
-    showLogin = false;
-}
+(() => {
+    const panel = document.getElementById("login-panel");
+    const app = document.getElementById("music-app");
+    const form = document.getElementById("login-form");
+    const error = document.getElementById("login-error");
+    const submit = form.querySelector("button");
+    const defaultLabel = submit.firstChild;
+    const passwordInput = form.elements.password;
 
-// Get the loginPanel and the musicContent div
-var loginPanel = document.getElementById("loginPanel");
-var musicContent = document.getElementById("musicContent");
-
-// Display the loginPanel
-window.onload = function (event) {
-    if (showLogin) {
-        loginPanel.style.display = "block";
-    } else {
-        loginPanel.style.display = "none";
-        musicContent.style.display = "block";
+    function openLibrary() {
+        panel.hidden = true;
+        app.hidden = false;
+        document.dispatchEvent(new Event("library:open"));
     }
-}
 
-async function getCredentials() {
-    try {
-        const response = await fetch("static/pwd");
-        const text = await response.text();
-        const [username, passwordHash] = text.split(":");
-
-        return {
-            username,
-            passwordHash
-        };
-    } catch (error) {
-        console.error("Error fetching credentials:", error);
+    async function sha256(bytes) {
+        const hash = await crypto.subtle.digest("SHA-256", bytes);
+        return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
     }
-}
 
-async function checkAuthentication(event) {
-    event.preventDefault();  // 阻止默认行为，避免刷新页面
-
-    const credentials = await getCredentials();
-    const user = document.getElementById('username').value;
-    const pass = document.getElementById('password').value;
-
-    // Hash the password entered by the user
-    const passwordHash = await hashPassword(pass);
-
-    if (credentials && user == credentials.username && passwordHash == credentials.passwordHash) {
-        // alert("登陆成功");
-        loginPanel.style.display = "none";
-        musicContent.style.display = "block"; // 显示内容
-    } else {
-        alert("账号或密码错误");
+    if (mkPlayer.debug) {
+        openLibrary();
+        return;
     }
-}
 
-async function hashPassword(password) {
-    // Encode the password as UTF-8
-    const encoder = new TextEncoder();
-    const data = encoder.encode(password);
+    panel.hidden = false;
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (submit.disabled) return;
 
-    // Hash the password
-    const hash = await window.crypto.subtle.digest('SHA-256', data);
+        const username = form.elements.username.value;
+        const password = passwordInput.value;
+        error.hidden = true;
+        submit.disabled = true;
+        defaultLabel.textContent = "正在验证… ";
 
-    // Convert the hash to a hexadecimal string
-    let hashArray = Array.from(new Uint8Array(hash));
-    let hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        try {
+            const response = await fetch("static/pwd", { cache: "no-store" });
+            if (!response.ok) throw new Error("Credentials unavailable");
 
-    return hashHex;
-}
+            // gen_login.py writes the credential file in ISO-8859-1.
+            const bytes = new Uint8Array(await response.arrayBuffer());
+            const text = Array.from(bytes, byte => String.fromCharCode(byte)).join("");
+            const match = text.match(/^([^:]+):([\da-f]{64})\s*$/i);
+            if (!match) throw new Error("Invalid credential file");
+
+            const [, expectedUser, configuredHash] = match;
+            const expectedHash = configuredHash.toLowerCase();
+            const hash = await sha256(new TextEncoder().encode(password));
+            const latin1Match = hash !== expectedHash && /[^\x00-\x7f]/.test(password) &&
+                [...password].every(character => character.codePointAt(0) <= 255) &&
+                await sha256(Uint8Array.from(password, character => character.charCodeAt(0))) === expectedHash;
+
+            if (username !== expectedUser || (hash !== expectedHash && !latin1Match)) {
+                error.textContent = "账号或密码有误。";
+                passwordInput.select();
+                passwordInput.focus();
+            } else {
+                form.reset();
+                openLibrary();
+                document.getElementById("hero-title").focus({ preventScroll: true });
+                return;
+            }
+        } catch {
+            error.textContent = "暂时无法验证登录，请稍后重试。";
+        } finally {
+            submit.disabled = false;
+            defaultLabel.textContent = "进入电音放映室 ";
+        }
+
+        error.hidden = false;
+    });
+})();
