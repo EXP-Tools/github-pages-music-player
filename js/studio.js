@@ -1,6 +1,10 @@
 (() => {
     const $ = id => document.getElementById(id);
-    const audio = $("audio");
+    const nativeAudio = $("audio");
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    let audio = nativeAudio;
+    let spectrum = null;
+    let spectrumUnavailable = false;
     const search = $("search");
     const rows = $("tracks");
     const seek = $("seek");
@@ -405,10 +409,60 @@
         if (view === "history") render();
     }
 
+    function audioForTrack(url) {
+        const origin = new URL(url).origin;
+        const canAnalyze = origin === location.origin || origin === "https://raw.githubusercontent.com";
+        if (!canAnalyze || reducedMotion.matches || spectrumUnavailable) return nativeAudio;
+
+        if (!spectrum) {
+            if (navigator.userActivation && !navigator.userActivation.isActive) return nativeAudio;
+            const element = document.createElement("audio");
+            element.preload = nativeAudio.preload;
+            element.crossOrigin = "anonymous";
+            try {
+                spectrum = createAudioSpectrum(element, $("audio-spectrum"), reducedMotion);
+            } catch {
+                spectrumUnavailable = true;
+            }
+            if (!spectrum) {
+                spectrumUnavailable = true;
+                return nativeAudio;
+            }
+            bindAudioEvents(element);
+        }
+        return spectrum.audio;
+    }
+
+    function switchAudio(next) {
+        if (audio === next) return;
+        const previous = audio;
+        audio = next;
+        audio.volume = previous.volume;
+        audio.muted = previous.muted;
+        audio.id = previous.id;
+        previous.replaceWith(audio);
+        previous.removeAttribute("id");
+        previous.pause();
+        previous.removeAttribute("src");
+        previous.load();
+    }
+
+    function retryWithoutSpectrum() {
+        switchAudio(nativeAudio);
+        audio.src = currentTrack.url;
+        updateProgress();
+        requestPlay();
+    }
+
     function requestPlay() {
         const request = ++playRequest;
         pendingPlay = true;
         updateTransport();
+        if (audio === spectrum?.audio) {
+            spectrum.resume().catch(() => {
+                if (request === playRequest) retryWithoutSpectrum();
+            });
+        }
         audio.play().catch(error => {
             if (request !== playRequest) return;
             pendingPlay = false;
@@ -430,6 +484,7 @@
         ++playRequest;
         queueIndex = index;
         currentTrack = track;
+        switchAudio(audioForTrack(track.url));
         updateCurrentTrack();
         audio.src = track.url;
         updateProgress();
@@ -710,27 +765,41 @@
         updateProgress();
     });
 
-    audio.addEventListener("playing", () => {
-        pendingPlay = false;
-        if (currentTrack && history[0]?.key !== currentTrack.key) rememberPlayback();
-        updateTransport();
-    });
-    audio.addEventListener("pause", updateTransport);
-    audio.addEventListener("ended", () => moveTrack(1, true));
-    audio.addEventListener("error", () => {
-        if (!currentTrack) return;
-        pendingPlay = false;
-        updateProgress();
-        updateTransport();
-        announce("这首歌无法播放，可重试或切换下一首。");
-    });
-    for (const event of ["timeupdate", "durationchange", "loadedmetadata", "emptied"]) {
-        audio.addEventListener(event, updateProgress);
+    function bindAudioEvents(element) {
+        function listen(event, callback) {
+            element.addEventListener(event, () => {
+                if (audio === element) callback();
+            });
+        }
+
+        listen("playing", () => {
+            pendingPlay = false;
+            if (currentTrack && history[0]?.key !== currentTrack.key) rememberPlayback();
+            updateTransport();
+        });
+        listen("pause", updateTransport);
+        listen("ended", () => moveTrack(1, true));
+        listen("error", () => {
+            if (!currentTrack) return;
+            if (audio === spectrum?.audio) {
+                retryWithoutSpectrum();
+                return;
+            }
+            pendingPlay = false;
+            updateProgress();
+            updateTransport();
+            announce("这首歌无法播放，可重试或切换下一首。");
+        });
+        for (const event of ["timeupdate", "durationchange", "loadedmetadata", "emptied"]) {
+            listen(event, updateProgress);
+        }
+        listen("volumechange", () => {
+            updateVolume();
+            saveStorage("mkPlayer2_volume", audio.volume);
+        });
     }
-    audio.addEventListener("volumechange", () => {
-        updateVolume();
-        saveStorage("mkPlayer2_volume", audio.volume);
-    });
+
+    bindAudioEvents(nativeAudio);
 
     for (const id of ["expand-lyrics", "player-lyrics"]) {
         $(id).addEventListener("click", () => {
@@ -766,6 +835,16 @@
             togglePlayback();
         }
     });
+
+    const masthead = document.querySelector(".masthead");
+    const stickyHeadings = new ResizeObserver(entries => {
+        for (const { target } of entries) {
+            const property = target === masthead ? "--masthead-height" : "--track-toolbar-height";
+            document.documentElement.style.setProperty(property, target.offsetHeight + "px");
+        }
+    });
+    stickyHeadings.observe(masthead);
+    stickyHeadings.observe(document.querySelector(".track-toolbar"));
 
     document.addEventListener("library:open", () => {
         const savedVolume = readStorage("mkPlayer2_volume");

@@ -8,10 +8,11 @@
     <meta name="description" content="电音放映室，浏览个人音乐库，收藏歌曲并收听同步歌词。">
     <title>电音放映室 · Music Library</title>
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=studio">
-    <link rel="stylesheet" href="css/studio.css">
+    <link rel="stylesheet" href="css/studio.css?v=playback-display">
     <script src="js/player.js" defer></script>
     <script src="js/lyric.js" defer></script>
-    <script src="js/studio.js" defer></script>
+    <script src="js/spectrum.js" defer></script>
+    <script src="js/studio.js?v=playback-display" defer></script>
     <script src="js/login.js?v=demo-login" defer></script>
 </head>
 <body>
@@ -94,13 +95,16 @@
                 </section>
 
                 <section class="tracks" aria-labelledby="track-heading">
-                    <div class="section-heading">
-                        <div><h2 id="track-heading" tabindex="-1">曲库</h2><p id="track-count" aria-live="polite"></p></div>
-                        <button id="clear-list" class="button button-quiet" type="button" hidden>清空列表</button>
-                    </div>
-                    <div id="categories" class="categories" aria-label="曲库分类"></div>
-                    <div class="track-list">
+                    <div class="track-toolbar">
+                        <div class="section-heading">
+                            <div><h2 id="track-heading" tabindex="-1">曲库</h2><p id="track-count" aria-live="polite"></p></div>
+                            <canvas id="audio-spectrum" class="audio-spectrum" aria-hidden="true"></canvas>
+                            <button id="clear-list" class="button button-quiet" type="button" hidden>清空列表</button>
+                        </div>
+                        <div id="categories" class="categories" aria-label="曲库分类"></div>
                         <div class="track-columns" aria-hidden="true"><span>#</span><span>歌曲</span><span>专辑</span><span></span></div>
+                    </div>
+                    <div class="track-list">
                         <ol id="tracks" class="track-rows" role="list"></ol>
                         <div id="list-status" class="list-status" role="status">正在加载曲库…</div>
                         <button id="retry-library" class="button button-quiet list-action" type="button" hidden>重新加载</button>

@@ -14,6 +14,8 @@
     --danger: #ffacbc;
     --gutter: clamp(1.25rem, 3vw, 3rem);
     --player-height: 5.5rem;
+    --masthead-height: 5.25rem;
+    scroll-padding-top: calc(var(--masthead-height) + var(--track-toolbar-height, 0px) + .5rem);
     scroll-padding-bottom: calc(var(--player-height) + 1rem + env(safe-area-inset-bottom));
     font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
     background: var(--background);
@@ -64,6 +66,10 @@ h1, h2, h3, p, ol { margin: 0; }
     padding-bottom: calc(var(--player-height) + env(safe-area-inset-bottom));
 }
 .masthead {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--background);
     grid-area: head;
     display: grid;
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
@@ -185,12 +191,13 @@ h1, h2, h3, p, ol { margin: 0; }
     border-color: #45345c;
 }
 .workspace {
+    --workspace-top: clamp(1.25rem, 2.7vw, 2.5rem);
     grid-area: main;
     width: 100%;
     max-width: 96rem;
     min-width: 0;
     margin-inline: auto;
-    padding: clamp(1.25rem, 2.7vw, 2.5rem) var(--gutter) 2.25rem;
+    padding: var(--workspace-top) var(--gutter) 2.25rem;
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(14.5rem, 22vw, 20rem);
     align-items: start;
@@ -264,17 +271,40 @@ h1, h2, h3, p, ol { margin: 0; }
 }
 .icon-button:hover:not(:disabled) { color: var(--ink); background: var(--raised); }
 
-.tracks { margin-top: 2rem; }
+.tracks {
+    --track-grid: 2rem minmax(0, 1.9fr) minmax(0, 1fr) 5.1rem;
+    margin-top: 2rem;
+}
+.track-toolbar {
+    position: sticky;
+    top: var(--masthead-height);
+    z-index: 1;
+    padding-top: .3rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--background);
+}
 .hero[hidden] + .tracks { margin-top: 0; }
 .section-heading {
     display: flex;
     justify-content: space-between;
-    align-items: end;
+    align-items: center;
     gap: .75rem;
     margin-bottom: .9rem;
 }
+.section-heading > div { flex: none; }
 .section-heading h2 { font-size: clamp(1.35rem, 2.15vw, 1.95rem); line-height: 1.2; letter-spacing: -.035em; }
 .section-heading p { color: var(--dim); font-size: .83rem; margin-top: .35rem; min-height: 1em; }
+.audio-spectrum {
+    display: block;
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+    height: clamp(3.15rem, 6vw, 5rem);
+    border-radius: .55rem;
+    background:
+        linear-gradient(90deg, transparent, #6b509666, transparent) center / 100% 1px no-repeat,
+        radial-gradient(ellipse at center, #281d3d 0, transparent 72%);
+}
 .categories {
     display: flex;
     gap: .45rem;
@@ -298,10 +328,6 @@ h1, h2, h3, p, ol { margin: 0; }
 .chip:hover { border-color: var(--violet); color: var(--ink); }
 .chip[aria-pressed="true"] { border-color: #6b5096; background: var(--violet-dark); color: #f9f2ff; }
 
-.track-list {
-    --track-grid: 2rem minmax(0, 1.9fr) minmax(0, 1fr) 5.1rem;
-    border-top: 1px solid var(--line);
-}
 .track-columns, .track-row {
     display: grid;
     grid-template-columns: var(--track-grid);
@@ -313,7 +339,7 @@ h1, h2, h3, p, ol { margin: 0; }
     min-height: 2.25rem;
     color: var(--dim);
     font-size: .76rem;
-    border-bottom: 1px solid var(--line);
+    border-top: 1px solid var(--line);
 }
 .track-columns > :first-child { text-align: center; }
 .track-rows { list-style: none; padding: 0; }
@@ -378,7 +404,10 @@ h1, h2, h3, p, ol { margin: 0; }
 
 .now-panel {
     position: sticky;
-    top: 1rem;
+    top: calc(var(--masthead-height) + 1rem);
+    display: flex;
+    flex-direction: column;
+    height: max(22rem, calc(100dvh - var(--masthead-height) - var(--workspace-top) - var(--player-height) - 1rem));
     padding: 1rem;
     border: 1px solid var(--line);
     border-radius: 1.05rem;
@@ -394,6 +423,7 @@ h1, h2, h3, p, ol { margin: 0; }
 .now-heading h2 { font-size: .98rem; }
 .now-art {
     width: 100%;
+    max-height: clamp(7rem, 27dvh, 16rem);
     aspect-ratio: 1.13;
     border-radius: .72rem;
     isolation: isolate;
@@ -426,7 +456,14 @@ h1, h2, h3, p, ol { margin: 0; }
 .now-track > div { min-width: 0; }
 .now-title { overflow-wrap: anywhere; font-weight: 800; line-height: 1.35; }
 .now-artist { color: var(--muted); font-size: .8rem; margin-top: .3rem; overflow-wrap: anywhere; }
-.now-lyrics { border-top: 1px solid var(--line); padding-top: .85rem; }
+.now-lyrics {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    border-top: 1px solid var(--line);
+    padding-top: .85rem;
+}
 .now-lyrics h3 { font-size: .8rem; }
 .lyrics-window {
     position: relative;
@@ -435,7 +472,12 @@ h1, h2, h3, p, ol { margin: 0; }
     line-height: 1.65;
     scrollbar-width: thin;
 }
-.now-lyrics .lyrics-window { height: 8.2rem; margin-top: .3rem; font-size: .8rem; }
+.now-lyrics .lyrics-window {
+    flex: 1 1 0;
+    min-height: 0;
+    margin-top: .4rem;
+    font-size: .9rem;
+}
 .lyrics-window ol { list-style: none; padding: .5rem 0 2.85rem; }
 .lyrics-window ol:empty { display: none; }
 .lyrics-window li { margin-bottom: .52rem; white-space: pre-line; overflow-wrap: anywhere; }
@@ -589,7 +631,7 @@ h1, h2, h3, p, ol { margin: 0; }
 
 @media (max-width: 70rem) {
     .workspace { grid-template-columns: minmax(0, 1fr) 14.5rem; }
-    .track-list { --track-grid: 1.6rem minmax(0, 1fr) 5.1rem; }
+    .tracks { --track-grid: 1.6rem minmax(0, 1fr) 5.1rem; }
     .track-columns > :nth-child(3), .track-album { display: none; }
     .hero-content { padding-inline: 1.6rem; }
 }
@@ -598,11 +640,12 @@ h1, h2, h3, p, ol { margin: 0; }
     .app { --sidebar-width: 9.45rem; }
     .workspace { grid-template-columns: minmax(0, 1fr); }
     .now-panel { display: none; }
+    .audio-spectrum { height: 2.9rem; }
     .navigation { padding-inline: .65rem; }
     .masthead > .brand { gap: .45rem; }
     .masthead .brand-mark { width: 2rem; height: 2rem; flex-basis: 2rem; }
     .masthead .brand small { letter-spacing: .035em; }
-    .track-list { --track-grid: 1.6rem minmax(0, 2fr) minmax(0, 1fr) 5.1rem; }
+    .tracks { --track-grid: 1.6rem minmax(0, 2fr) minmax(0, 1fr) 5.1rem; }
     .track-columns > :nth-child(3), .track-album { display: block; }
 }
 
@@ -634,8 +677,7 @@ h1, h2, h3, p, ol { margin: 0; }
     .hero h1 { font-size: clamp(1.95rem, 7.3vw, 3.4rem); }
     .hero p { margin-top: .46rem; font-size: .76rem; }
     .hero .button { min-height: 2.45rem; margin-top: .9rem; padding-inline: .7rem; font-size: .78rem; }
-    .tracks { margin-top: 1.5rem; }
-    .track-list { --track-grid: minmax(0, 1fr) 5.5rem; }
+    .tracks { --track-grid: minmax(0, 1fr) 5.5rem; margin-top: 1.5rem; }
     .track-columns { display: none; }
     .track-album, .track-number { display: none; }
     .track-row { padding-inline: .2rem; gap: .12rem; min-height: 3.48rem; }
@@ -686,7 +728,7 @@ h1, h2, h3, p, ol { margin: 0; }
 @media (max-width: 22rem) {
     .mini-art { display: none; }
     .track-actions .icon-button { width: 2.55rem; }
-    .track-list { --track-grid: minmax(0, 1fr) 5.1rem; }
+    .tracks { --track-grid: minmax(0, 1fr) 5.1rem; }
 }
 
 @media (max-width: 42rem) and (max-height: 44rem) {
