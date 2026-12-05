@@ -34,11 +34,11 @@
 
 **桌面端**
 
-![PC 端滚动播放时的吸顶表头、实时频谱和右侧同步歌词](./images/player-desktop.png)
+![PC 端完整播放界面，显示主图、实时频谱和右侧同步歌词](./images/player-desktop.png)
 
 **手机端**
 
-<img src="./images/player-mobile.png" width="360" alt="手机端滚动播放时的吸顶表头、实时频谱和底部播放器">
+<img src="./images/player-mobile.png" width="360" alt="手机端完整播放界面，显示主图、实时频谱和底部播放器">
 
 本地可运行 `python -m http.server 8000`，然后访问 [本地播放器](http://127.0.0.1:8000/)。
 
