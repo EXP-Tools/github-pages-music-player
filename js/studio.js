@@ -2,9 +2,15 @@
     const $ = id => document.getElementById(id);
     const nativeAudio = $("audio");
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const backgroundPlayback = matchMedia("(pointer: coarse)").matches ||
+        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const supportsAudioCapture = typeof (nativeAudio.captureStream || nativeAudio.mozCaptureStream) === "function";
     let audio = nativeAudio;
     let spectrum = null;
     let spectrumUnavailable = false;
+    let passiveSpectrum = null;
+    let passiveSpectrumUnavailable = false;
     const search = $("search");
     const rows = $("tracks");
     const seek = $("seek");
@@ -410,9 +416,7 @@
     }
 
     function audioForTrack(url) {
-        const origin = new URL(url).origin;
-        const canAnalyze = origin === location.origin || origin === "https://raw.githubusercontent.com";
-        if (!canAnalyze || reducedMotion.matches || spectrumUnavailable) return nativeAudio;
+        if (backgroundPlayback || !canAnalyzeAudio(url) || reducedMotion.matches || spectrumUnavailable) return nativeAudio;
 
         if (!spectrum) {
             if (navigator.userActivation && !navigator.userActivation.isActive) return nativeAudio;
@@ -433,6 +437,26 @@
         return spectrum.audio;
     }
 
+    function prepareMobilePlayback() {
+        try {
+            if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+                navigator.audioSession.type = "playback";
+            }
+        } catch {
+            // Optional platform support does not affect the native player.
+        }
+
+        if (document.hidden || reducedMotion.matches || passiveSpectrumUnavailable || !canAnalyzeAudio(currentTrack.url)) return;
+        if (supportsAudioCapture && nativeAudio.crossOrigin !== "anonymous") return;
+        try {
+            passiveSpectrum ??= createAudioSpectrum(nativeAudio, $("audio-spectrum"), reducedMotion, true);
+            passiveSpectrumUnavailable = !passiveSpectrum;
+            passiveSpectrum?.resume().catch(() => {});
+        } catch {
+            passiveSpectrumUnavailable = true;
+        }
+    }
+
     function switchAudio(next) {
         if (audio === next) return;
         const previous = audio;
@@ -449,6 +473,7 @@
 
     function retryWithoutSpectrum() {
         switchAudio(nativeAudio);
+        audio.removeAttribute("crossorigin");
         audio.src = currentTrack.url;
         updateProgress();
         requestPlay();
@@ -458,7 +483,9 @@
         const request = ++playRequest;
         pendingPlay = true;
         updateTransport();
-        if (audio === spectrum?.audio) {
+        if (backgroundPlayback) {
+            prepareMobilePlayback();
+        } else if (audio === spectrum?.audio) {
             spectrum.resume().catch(() => {
                 if (request === playRequest) retryWithoutSpectrum();
             });
@@ -485,6 +512,10 @@
         queueIndex = index;
         currentTrack = track;
         switchAudio(audioForTrack(track.url));
+        if (backgroundPlayback) {
+            if (supportsAudioCapture && canAnalyzeAudio(track.url)) audio.crossOrigin = "anonymous";
+            else audio.removeAttribute("crossorigin");
+        }
         updateCurrentTrack();
         audio.src = track.url;
         updateProgress();
@@ -781,7 +812,7 @@
         listen("ended", () => moveTrack(1, true));
         listen("error", () => {
             if (!currentTrack) return;
-            if (audio === spectrum?.audio) {
+            if (audio === spectrum?.audio || audio.hasAttribute("crossorigin")) {
                 retryWithoutSpectrum();
                 return;
             }
